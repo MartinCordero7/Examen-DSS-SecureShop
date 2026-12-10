@@ -7,7 +7,7 @@ Las migraciones crean los procedimientos mediante `CREATE PROCEDURE`. Los micros
 | users_db | sp_validar_usuario(uuid, text), OUT jsonb | `UsersService.findActiveWithRoles` desde login y `JwtStrategy.validate` | `1796832000002-ValidateUserProcedure.ts` |
 | product_db | sp_reservar_stock(uuid, jsonb) | `reserve` desde `POST /internal/v1/stock/reservations` | `003_reservation_procedure.py` |
 | product_db | sp_validar_producto(uuid), OUT jsonb | `read_order_product` desde `GET /internal/v1/products/{id}/order-data` | `004_catalog_controls.py` |
-| orders_db | sp_crear_orden(uuid, uuid, text, text, jsonb, jsonb), OUT uuid y boolean | `obtain_order` y `persist_snapshot` | `002_order_procedure.py` |
+| orders_db | sp_crear_orden(uuid, uuid, text, text, jsonb, jsonb), OUT uuid y boolean | `persist_snapshot` | `002_order_procedure.py` |
 
 ## Identidad de usuario
 
@@ -19,9 +19,9 @@ La reserva valida un lote de UUID y cantidades, bloquea la operación y las fila
 
 ## Cabecera y detalle de orden
 
-Una llamada con una instantánea SQL `NULL` crea una cabecera PENDIENTE o devuelve la orden existente para el mismo usuario, clave y contenido. Después de reservar, una segunda llamada recibe los detalles autorizados, exige que coincidan exactamente con los UUID y las cantidades solicitadas y guarda los detalles y su total. La aplicación verifica el resultado con `Decimal` y confirma la reserva solo después de que esa transacción termine. El importe histórico queda protegido contra cambios por reintentos. La clave foránea de los detalles pertenece a `orders_db`.
+Después de validar la identidad y reservar el lote, el coordinador llama a `sp_crear_orden` dos veces **dentro de la misma transacción PostgreSQL**. La primera llamada inserta la cabecera y la segunda verifica la correspondencia de UUID y cantidades, inserta los ítems y calcula el total con `numeric`. La aplicación comprueba el resultado con `Decimal`, marca la solicitud como materializada y confirma el inventario después del commit. La FK une cada ítem a su cabecera y el trigger diferido `orders_require_items` impide confirmar una cabecera vacía. Un error revierte cabecera, ítems, total y auditoría del alta.
 
-Órdenes valida primero la identidad por REST. La cabecera PENDIENTE proporciona el identificador estable de la reserva y de la reconciliación. La validación de productos en `product_db` ocurre en el `CALL sp_reservar_stock` antes de guardar el detalle comercial y confirmar la orden. La lectura técnica de `sp_validar_producto` tiene una ruta propia, mientras el lote de checkout utiliza la reserva atómica como validación de cada línea. [Correspondencia con la planificación](entrega.md)
+`order_intents` conserva el UUID idempotente y el progreso previo a la validación del inventario. Durante una interrupción, la API puede devolver 202 y resolver las consultas sobre la solicitud pendiente con ese UUID. `sp_reservar_stock` valida cada línea en `product_db` antes de insertar la cabecera y los ítems en `orders_db`. [Comportamiento en interrupciones](arquitectura.md)
 
 La migración `003_order_audit.py` registra alta y transición en la misma transacción con el trigger `record_order_state`. La migración `004_catalog_controls.py` agrega la auditoría de antes y después del catálogo y la lectura técnica activa de producto.
 

@@ -6,11 +6,13 @@ El Compose principal crea volúmenes nuevos bajo el proyecto `secureshop`. Los C
 | --- | --- | --- |
 | Usuarios | typeorm_migrations | Esquema inicial, roles e índices, y 1796832000002-ValidateUserProcedure |
 | Productos | alembic_version | 001_catalog, 002_reservations, 003_reservation_procedure y 004_catalog_controls |
-| Órdenes | alembic_version | 001_orders, 002_order_procedure y 003_order_audit |
+| Órdenes | alembic_version | 001_orders, 002_order_procedure, 003_order_audit y 004_order_intents |
 
 Los trabajos de migración son de ejecución única, con una cuenta que tiene `CREATE` en el esquema local y permisos sobre sus propios objetos. Las aplicaciones se inician después del éxito de la migración. Las revisiones iniciales fallan si un esquema anterior ya ocupa el destino. Así se evita que un arranque normal registre una revisión sin comprobar la estructura que la precede.
 
 Si el propio proyecto Compose tenía volúmenes de datos antes de esta revisión, proporciona las credenciales originales en la primera ejecución de `credentials-init`. Este trabajo copia valores a los nuevos volúmenes de credenciales sin abrir las bases. Las contraseñas del servidor ya inicializado cambian únicamente mediante una operación de administración de PostgreSQL.
+
+`004_order_intents` conserva los identificadores, claves y solicitudes canónicas de las filas legadas. Traslada los pendientes y fallos sin detalle a `order_intents` y deja las órdenes preparadas y sus ítems en las tablas originales. La migración aborta si detecta una cabecera marcada sin preparar que ya tiene ítems. En una actualización, ejecuta la migración con las escrituras de la versión anterior suspendidas y activa la nueva versión de Órdenes después de que termine.
 
 ## Incorporar un respaldo legado
 

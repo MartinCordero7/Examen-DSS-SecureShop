@@ -66,7 +66,7 @@ Se conservan las eliminaciones lógicas de productos y categorías y las relacio
 | 502 | Contrato de una dependencia inválido cuando la petición aún no ha sido aceptada |
 | 503 | Dependencia temporalmente indisponible o falla terminal de persistencia/dependencia en POST |
 
-Las respuestas de órdenes usan cadenas decimales para `total`, `precio_unitario` y `subtotal`. Las órdenes pendientes o fallidas se pueden consultar por `Location`.
+Las respuestas de órdenes usan cadenas decimales para `total`, `precio_unitario` y `subtotal`. `Location` permite consultar la solicitud pendiente o fallida con el mismo UUID de la operación. Antes de validar el inventario, la API devuelve la solicitud con `items: []` y `total: "0.00"`. La cabecera y los ítems se persisten juntos después de validar el lote.
 
 ## Salud
 

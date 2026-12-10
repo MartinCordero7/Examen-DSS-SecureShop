@@ -54,12 +54,12 @@ El verificador crea una sola cuenta ficticia para obtener un JWT CLIENTE autént
 
 Revisa los `PASS` de ambos clientes de T4 y la nota de E6 en cada repetición. Un código 0 incluye el rechazo 401 con credencial técnica sola. Se conserva esa respuesta en el contrato y se registra aparte el 403 previsto literalmente en el Word. [Decisión E6](trazabilidad-stride-cwe.md#desviación-documentada-de-e6)
 
-## Diferencia en la secuencia de persistencia
+## Secuencia de persistencia en la revisión histórica
+
+Los resultados de esta sección corresponden a la revisión anterior al ajuste de la rúbrica. La revisión actual escribe la cabecera y los ítems en la misma transacción tras validar la reserva y usa `order_intents` para recuperar intentos previos. [Procedimiento actual](procedimientos-almacenados.md#cabecera-y-detalle-de-orden) · [Regresión de integridad](pruebas.md#regresión-de-integridad-para-la-rúbrica)
 
 Los apartados 7 y 8 sitúan la validación de productos antes de persistir cabecera y detalle. El código autentica al usuario y valida el esquema, persiste una cabecera `PENDIENTE` con clave idempotente, y usa su UUID como identificador de la reserva. Cuando Productos valida y reserva el lote, Órdenes persiste en una segunda transacción el detalle con precios autorizados y el total. Solo persiste `CONFIRMADA` tras observar `CONFIRMADA` en la reserva de Productos. [API de Órdenes](../order-service-fast-api/app/api.py) · [Coordinador](../order-service-fast-api/app/coordinator.py) · [Procedimiento de Órdenes](procedimientos-almacenados.md)
 
 La cabecera temprana es una desviación literal del orden planificado. Cumple la regla funcional de validación previa a la persistencia del detalle comercial y a la confirmación. Conserva las garantías verificadas de precio, no sobreventa, auditoría y recuperación que corresponden a T2, T6, R1 y D5. Añade una ventana de consistencia eventual. Por ejemplo, una reserva puede estar confirmada mientras la cabecera aún figura `PENDIENTE` tras una caída entre bases. Puede quedar una cabecera `FALLIDA` para una reserva rechazada. Las escrituras locales conservan la clave de idempotencia y el historial de estados. [Arquitectura de consistencia](arquitectura.md)
 
 El reconciliador usa registros pendientes persistidos, fechas de reintento y el mismo UUID para consultar o compensar una reserva. Un timeout de confirmación se contrasta con el estado remoto. La unidad verificó timeout ambiguo y compensación, y el E2E probó caída de Productos, reinicio de Órdenes y recuperación de la misma orden. La convergencia depende de que vuelvan los servicios y sus datos. La pérdida de una base o restauraciones desalineadas requieren conciliación operativa. [Evidencia de la suite integral](evidencias/validacion-integral/pytest.xml)
-
-La decisión de entrega conserva la cabecera temprana para sostener idempotencia, reconciliación y recuperación. El registro de decisión mantiene la diferencia de secuencia y el riesgo residual de consistencia eventual. [Decisiones de entrega](entrega.md#decisiones-arquitectónicas-y-riesgos-residuales)

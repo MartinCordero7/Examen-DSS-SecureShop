@@ -8,8 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.clients import checked_identity
 from app.domain import ORDER_ROLES, OrderState, read_owner
-from app.models import Order
-from app.repository import IdempotencyConflict, list_orders, obtain_order, scoped_orders
+from app.repository import IdempotencyConflict, get_order as read_order, list_orders, obtain_order
 from app.schemas import Identity, OrderCreate, OrderFilters, OrderRead, OwnOrderFilters
 
 router = APIRouter(prefix="/api/v1/orders")
@@ -50,12 +49,11 @@ def create_order(
     items = data.canonical()
     try:
         with db.begin():
-            order, created = obtain_order(db, user.userId, key, items, request.state.request_id)
-            order_id = order.id
+            order_id, created = obtain_order(db, user.userId, key, items, request.state.request_id)
     except IdempotencyConflict:
         raise HTTPException(409, "La clave de idempotencia pertenece a otra solicitud") from None
     request.app.state.coordinator.advance(order_id, new_order=created)
-    order = db.get(Order, order_id, populate_existing=True)
+    order = read_order(db, order_id)
     location = f"/api/v1/orders/{order_id}"
     if order.estado == OrderState.FAILED:
         code = {"PERSISTENCIA": 503, "DEPENDENCIA": 503}.get(order.failure, 409)
@@ -83,7 +81,7 @@ def own_orders(user: User, db: Database, filters: Annotated[OwnOrderFilters, Que
 
 @router.get("/{order_id}", response_model=OrderRead)
 def get_order(order_id: UUID, user: User, db: Database):
-    order = db.scalar(scoped_orders(read_owner(user.userId, user.roles)).where(Order.id == order_id))
+    order = read_order(db, order_id, read_owner(user.userId, user.roles))
     if order is None:
         raise HTTPException(404, "Orden no encontrada")
     return order

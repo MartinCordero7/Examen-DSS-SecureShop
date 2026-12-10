@@ -27,9 +27,9 @@ Productos identifica al llamante técnico por la credencial `X-Service-Credentia
 
 ## Confirmación y compensación
 
-1. Órdenes valida la identidad con Usuarios y toma el UUID autenticado. Usa una restricción única por usuario y clave, con los artículos canónicos como contenido de la operación. El primer commit conserva la orden PENDIENTE y el UUID compartido con la reserva.
+1. Órdenes valida la identidad con Usuarios y toma el UUID autenticado. El primer commit conserva en `order_intents` la solicitud canónica, la clave única por usuario y el UUID compartido con la reserva.
 2. Productos bloquea el UUID de reserva y las filas de productos en orden de UUID. Valida todos los artículos antes de comprometer stock. Guarda el precio y el nombre, y aumenta `stock_reserved` de cada producto en una sola transacción.
-3. Órdenes guarda los detalles y su total en una transacción local. El indicador `prepared` se vuelve durable antes de solicitar confirmación. Un bloqueo de la orden serializa un intento puntual entre solicitudes y reconciliadores.
+3. Órdenes inserta cabecera, ítems e importe total en una sola transacción local. Un trigger de restricción diferido exige que la cabecera tenga ítems al confirmar la transacción. El bloqueo de la solicitud serializa reintentos y reconciliación.
 4. Productos confirma, decrementa stock físico y stock reservado en un solo commit. Órdenes marca CONFIRMADA tras observar ese resultado. En solicitudes POST, 201 indica CONFIRMADA y 202 indica PENDIENTE.
 
 La validación de identidad, la reserva de inventario y el registro de cabecera y detalle usan procedimientos PostgreSQL con parámetros enlazados. [Firmas y límites transaccionales](procedimientos-almacenados.md)
@@ -38,7 +38,7 @@ La validación de identidad, la reserva de inventario y el registro de cabecera 
 | --- | --- |
 | Usuarios no responde | La autorización falla con 503 antes de crear la orden. El cliente HTTP usa tiempos de espera y verificación del contrato |
 | Productos responde con conflicto | La reserva atómica revierte todos los cambios. Órdenes cierra el UUID y devuelve 409 cuando observa la liberación |
-| Timeout en la reserva o Productos caído | La orden durable queda pendiente. El reintento usa el mismo UUID. Otros artículos nunca quedan reservados de forma parcial |
+| Timeout en la reserva o Productos caído | La solicitud durable queda pendiente y el reintento usa el mismo UUID. La cabecera se crea cuando Productos valida la reserva del lote |
 | Error guardando detalles | Se revierte la transacción. Si la base responde y los detalles siguen sin confirmar, se graba la intención de abortar y se libera la reserva. Si el commit fue ambiguo, prevalece el progreso que quedó en PostgreSQL |
 | Timeout durante confirmación | Se consulta el estado real antes de reintentar. Una confirmación persistida se conserva y finaliza la orden. Una liberación posterior devuelve CONFIRMADA y conserva el descuento anterior |
 | Reinicio entre commits | El reconciliador recorre órdenes pendientes por próxima fecha de intento. Continúa con los datos durables y los mismos identificadores |

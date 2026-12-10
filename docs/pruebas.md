@@ -107,3 +107,52 @@ docker compose -p secureshop-test-stride stop
 ```
 
 El caso de identidad técnica directa se habilita únicamente al ejecutar la suite contra Usuarios en un entorno local directo de pruebas y establecer `SECURESHOP_TEST_DIRECT_IDENTITY`. El Gateway debe devolver 404 en esa ruta. Los casos que detienen contenedores exigen un proyecto con prefijo `secureshop-test-`. El verificador empaquetado usa la biblioteca estándar de Python instalada en su imagen.
+
+## Regresión de integridad para la rúbrica
+
+En el proyecto Compose aislado `secureshop-test-rubric-final`, la versión ajustada registró **16 unitarias de Órdenes aprobadas en 0,74 s** y **35 pruebas raíz aprobadas en 47,71 s**. La regresión raíz incluye compra, precios históricos, idempotencia, última unidad concurrente, recuperación tras fallo, restricciones SQL y estado final de operaciones rechazadas. Estos son resultados de una nueva ejecución que incluye casos de la línea base de 92.
+
+Dos ejecuciones de `--seed-orders` devolvieron la misma orden `de2c7a7e-4dd5-44a8-9335-aa77b3afd975` en estado `CONFIRMADA` con total `17.83`.
+
+En una base desechable se aplicó `004_order_intents` sobre `003_order_audit` con una solicitud pendiente, una fallida y una orden confirmada. Se verificaron las tres claves de idempotencia, una cabecera con un ítem y total `2.50`, y los cinco eventos de auditoría previos.
+
+Ejecuta esta comprobación antes de integrar cambios en Órdenes. En PowerShell 5.1, desde la raíz, configura un proyecto de demostración aislado. La prueba de recuperación interrumpe servicios del proyecto indicado por `SECURESHOP_TEST_PROJECT`.
+
+```powershell
+$env:SECURESHOP_TEST_PROJECT = 'secureshop-test-integridad'
+$env:SECURESHOP_TEST_STACK = '1'
+$env:SECURESHOP_DEMO = '1'
+$env:GATEWAY_BIND = '127.0.0.1'
+$env:GATEWAY_PORT = '18098'
+$env:SECURESHOP_TEST_URL = 'https://127.0.0.1:18098'
+$env:SECURESHOP_CA_FILE = Join-Path $PWD '.secureshop-ca.crt'
+
+docker compose -p $env:SECURESHOP_TEST_PROJECT up --build -d --wait
+if ($LASTEXITCODE -ne 0) { throw 'Falló el despliegue de prueba' }
+docker compose -p $env:SECURESHOP_TEST_PROJECT exec -T gateway cat /run/secureshop/ca/ca.crt |
+    Set-Content -Encoding ascii $env:SECURESHOP_CA_FILE
+docker compose -p $env:SECURESHOP_TEST_PROJECT run --rm --no-deps -T demo-verifier --seed-orders
+
+$demoCredentials = (docker compose -p $env:SECURESHOP_TEST_PROJECT run --rm --no-deps -T demo-verifier --credentials |
+    Out-String) | ConvertFrom-Json
+$env:SECURESHOP_TEST_ADMIN = $demoCredentials.admin_username
+$env:SECURESHOP_TEST_ADMIN_PASSWORD = $demoCredentials.admin_password
+try {
+    python -m pip install -r order-service-fast-api/requirements-test.txt
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la instalación de las dependencias de pruebas' }
+    Push-Location order-service-fast-api
+    try {
+        python -m pytest -q tests
+        if ($LASTEXITCODE -ne 0) { throw 'Fallaron las unitarias de Órdenes' }
+    } finally {
+        Pop-Location
+    }
+    python -m pytest -q tests/e2e/test_checkout.py tests/integration/test_compose_runtime.py tests/integration/test_compose_config.py tests/integration/test_order_policy.py
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la regresión de API y PostgreSQL' }
+} finally {
+    Remove-Item Env:SECURESHOP_TEST_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Variable demoCredentials -ErrorAction SilentlyContinue
+}
+```
+
+El ensayo SQL directo ejecuta DML como `orders_app` y distingue las restricciones PK, FK, NOT NULL, CHECK y UNIQUE por el error concreto de PostgreSQL. También fuerza una violación después de insertar la cabecera y un ítem, comprueba que se revirtieron la cabecera, el ítem y la auditoría, y prueba que una cabecera sin ítems se rechaza al validar la restricción diferida. Las pruebas HTTP verifican el estado final ante falta de autorización, una cantidad inválida y un lote con producto inexistente. La prueba de reinicio observa cero filas de cabecera y detalle mientras el inventario está caído, y una fila de cada tipo tras recuperar el mismo UUID. [SQL directo](../tests/integration/sql/order-integrity.sql) · [Pruebas de integración](../tests/integration/test_compose_runtime.py)

@@ -68,3 +68,28 @@ class OrderItem(Base):
     precio_unitario: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     subtotal: Mapped[Decimal] = mapped_column(Numeric(18, 2))
     order: Mapped[Order] = relationship(back_populates="items")
+
+
+class OrderIntent(Base):
+    __tablename__ = "order_intents"
+    __table_args__ = (UniqueConstraint("user_id", "idempotency_key"),)
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(Uuid)
+    idempotency_key: Mapped[str] = mapped_column(String(128))
+    requested_items: Mapped[list[dict]] = mapped_column(JSONB)
+    request_id: Mapped[str] = mapped_column(String(64))
+    estado: Mapped[OrderState] = mapped_column(Order.__table__.c.estado.type)
+    materialized: Mapped[bool] = mapped_column(Boolean)
+    abort_requested: Mapped[bool] = mapped_column(Boolean)
+    failure: Mapped[str | None] = mapped_column(String(30))
+    attempts: Mapped[int] = mapped_column(Integer)
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    fecha_creacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    fecha_actualizacion: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
+    )
+
+    prepared = False
+    total = Decimal("0.00")
+    items = ()

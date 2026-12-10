@@ -166,6 +166,11 @@ def test_dependency_outages_and_restart_reconciliation(api, people, compose):
     try:
         order = buy(api, client, product, key=key).expect(202)
         assert order["estado"] == "PENDIENTE"
+        assert not order["items"]
+        assert order_rows(compose, order["id"]) == "0|0"
+        api.request("GET", f"/api/v1/orders/{order['id']}", client.token).expect(200)
+        listing = api.request("GET", "/api/v1/orders/me?estado=PENDIENTE", client.token).expect(200)
+        assert order["id"] in {row["id"] for row in listing}
         compose("restart", "orders")
     finally:
         compose("start", "products")
@@ -178,6 +183,7 @@ def test_dependency_outages_and_restart_reconciliation(api, people, compose):
     else:
         pytest.fail("La orden pendiente no se confirmó tras el reinicio")
     assert buy(api, client, product, key=key).expect(201)["id"] == order["id"]
+    assert order_rows(compose, order["id"]) == "1|1"
 
 
 @pytest.mark.parametrize(("service", "database"), [
@@ -193,6 +199,43 @@ def test_versioned_procedures_execute_under_local_runtime_roles(service, databas
 VERIFY_PG = ('export PGPASSWORD="$(cat /run/secureshop/app/DB_PASSWORD)" '
              'PGSSLMODE=verify-full PGSSLROOTCERT=/run/secureshop/ca/ca.crt; '
              'exec psql -XqAt -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$1" -d "$2"')
+
+
+def orders_sql(compose, sql):
+    return compose("exec", "-T", "orders_db", "sh", "-c", VERIFY_PG, "orders-integrity",
+                   "orders_app", "orders_db", input_text=sql)
+
+
+def order_rows(compose, order_id):
+    return orders_sql(compose, f"""
+        SELECT (SELECT count(*) FROM public.orders WHERE id = '{order_id}'),
+               (SELECT count(*) FROM public.order_items WHERE order_id = '{order_id}');
+    """)
+
+
+def test_postgres_order_constraints_and_rollback(compose):
+    sql = (ROOT / "tests/integration/sql/order-integrity.sql").read_text(encoding="utf-8")
+    assert orders_sql(compose, sql) == "PK, FK, NOT NULL, CHECK, UNIQUE y rollback verificados"
+
+
+@pytest.mark.parametrize(("case", "expected"), [("sin autorización", 401), ("cantidad inválida", 422),
+                                                ("producto inexistente", 409)])
+def test_rejected_order_leaves_no_header_or_items(api, people, compose, case, expected):
+    request_id, key = uuid4().hex, uuid4().hex
+    product = new_product(api, people)
+    body = {"items": [{"product_id": product, "cantidad": 1}]}
+    if case == "cantidad inválida":
+        body["items"][0]["cantidad"] = 0
+    if case == "producto inexistente":
+        body["items"].append({"product_id": str(uuid4()), "cantidad": 1})
+    result = api.request("POST", "/api/v1/orders", None if expected == 401 else people.customer.token,
+                         body, key=key, headers={"X-Request-Id": request_id})
+    result.expect(expected)
+    assert orders_sql(compose, f"SELECT count(*) FROM public.orders WHERE idempotency_key = '{key}';") == "0"
+    if expected == 409:
+        assert order_rows(compose, result.headers["Location"].rsplit("/", 1)[-1]) == "0|0"
+    row = api.request("GET", f"/api/v1/products/{product}", people.customer.token).expect(200)
+    assert (row["stock"], row["stock_disponible"]) == (5, 5)
 
 
 @pytest.mark.parametrize(("service", "database"), [

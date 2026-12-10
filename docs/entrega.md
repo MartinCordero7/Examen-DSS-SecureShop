@@ -20,62 +20,12 @@ Evidencia de ejecución y alcance por caso. [Contenedores](evidencias/validacion
 
 ## Decisiones arquitectónicas y riesgos residuales
 
-- **Cabecera `PENDIENTE`.** Los apartados 7 y 8 del Word sitúan la validación de referencias externas antes de persistir la orden. Se conserva la cabecera temprana después de validar al usuario y antes de llamar a Productos. Hace durables la clave de idempotencia y el UUID de la reserva para reconciliar interrupciones. Los productos se validan antes de escribir detalles, precios y total. Órdenes solo confirma tras observar la confirmación del inventario. Se acepta una ventana de consistencia eventual en la que el inventario puede aparecer confirmado mientras la orden sigue pendiente. La convergencia requiere recuperar ambos servicios y sus datos. Una restauración desalineada requiere conciliación antes de reabrir escrituras. [Flujo y procedimientos](procedimientos-almacenados.md)
+- **Persistencia de Órdenes.** `order_intents` registra la solicitud y su UUID de reconciliación. `orders` y `order_items` se escriben en una sola transacción después de validar el inventario. Si Productos confirma antes de que Órdenes registre el estado final, el reconciliador consulta la reserva con el mismo UUID. [Flujo y procedimientos](procedimientos-almacenados.md) · [Regresión de integridad](pruebas.md#regresión-de-integridad-para-la-rúbrica)
 - **E6.** Se conserva 401 ante una credencial técnica sin JWT de usuario y 403 cuando el JWT pertenece a un CLIENTE sin privilegios. El verificador observó ambos estados al editar precio y al asignar rol. La denegación satisface el objetivo de seguridad. El 401 del primer caso difiere del 403 literal y se registra como una desviación del contrato planificado. [Contratos HTTP](api.md) · [E6 en la matriz](trazabilidad-stride-cwe.md#desviación-documentada-de-e6)
 - La validación cubre la configuración académica local. La administración del host, la rotación de secretos, la revocación de certificados, la integridad del reloj y el abuso distribuido conservan riesgos operativos. La prueba D3 verificó el límite y la recuperación por instancia. [Informe de seguridad](seguridad.md)
 
 El SHA-256 del Word coincide con la copia validada. Su valor es `BD9B372183239A3BAAE07CB4226366A9D2B21FDB7ABFB9A8907AAEA2C09E721E`. [Planificación original](SecureShop_Matriz_STRIDE_VFinal.docx)
 
-## Contenido preparado y estado Git
+## Repositorio público
 
-La raíz de trabajo integra dos repositorios de origen. El candidato local agrupa **228 archivos** en un solo índice Git. Frente al commit validado, modifica siete archivos de documentación e higiene Git y añade diecinueve archivos, entre ellos los informes, el verificador y dieciséis evidencias. El código funcional coincide con el commit validado. El único commit alcanzable del candidato es la instantánea raíz `a022a44467c1fb0ed9df5c418a4d3c7f68f3a9dd`. Los historiales de los repositorios de origen quedaron fuera del candidato. Se revisaron la instantánea raíz y el índice final en busca de secretos y archivos locales. El índice excluye configuraciones de entorno reales, certificados y llaves locales, credenciales generadas, cachés, dependencias instaladas y datos de PostgreSQL.
-
-El destino es `https://github.com/MartinCordero7/Secure-Shop.git`. La replicabilidad se comprobó desde un clon Git local. La consulta de referencias de GitHub falló por la conectividad del sandbox. La comprobación en PowerShell precede al commit y al envío para preservar cualquier referencia remota que ya exista.
-
-## Publicación desde PowerShell 5.1
-
-Ejecuta este bloque desde la raíz de trabajo después de autorizar la publicación. Está preparado para un remoto vacío y un índice con los 228 archivos auditados. Si GitHub ya tiene referencias, el bloque se detiene antes del commit y del envío para que se pueda revisar el historial remoto.
-
-```powershell
-$repo = (Resolve-Path -LiteralPath '.\.secureshop-cache\stride\entrega-final-secure-shop').Path.Replace('\', '/')
-$remote = 'https://github.com/MartinCordero7/Secure-Shop.git'
-$base = 'a022a44467c1fb0ed9df5c418a4d3c7f68f3a9dd'
-$expectedTree = (Get-Content -Raw -LiteralPath '.\.secureshop-cache\stride\arbol-publicacion.txt').Trim()
-
-function Invoke-SecureShopGit {
-    git -c "safe.directory=$repo" -C $repo @args
-    if ($LASTEXITCODE -ne 0) { throw "Falló git $($args[0]) (código $LASTEXITCODE)" }
-}
-
-if ((Invoke-SecureShopGit remote get-url --push origin) -ne $remote) { throw 'Destino inesperado' }
-if ((Invoke-SecureShopGit rev-parse HEAD) -ne $base) { throw 'Base local inesperada' }
-if ((Invoke-SecureShopGit symbolic-ref --short HEAD) -ne 'main') { throw 'Rama local inesperada' }
-$lineage = @(Invoke-SecureShopGit rev-list --parents --all)
-if ($lineage.Count -ne 1 -or $lineage[0] -ne $base) { throw 'El historial local cambió' }
-if (@(Invoke-SecureShopGit ls-files).Count -ne 228) { throw 'El índice no coincide con la entrega' }
-if (@(Invoke-SecureShopGit diff --cached --name-only).Count -ne 26) { throw 'Cambios preparados inesperados' }
-Invoke-SecureShopGit diff --quiet
-Invoke-SecureShopGit diff --cached --check
-if ((Invoke-SecureShopGit write-tree) -ne $expectedTree) { throw 'El árbol cambió después de la auditoría' }
-
-$refs = @(Invoke-SecureShopGit ls-remote --symref origin)
-if ($refs.Count -gt 0) {
-    $refs
-    throw 'GitHub ya contiene referencias. Revisa el historial remoto antes de integrar.'
-}
-
-Invoke-SecureShopGit commit -m 'docs: consolidate SecureShop validation and delivery'
-$newCommit = Invoke-SecureShopGit rev-parse HEAD
-if ((Invoke-SecureShopGit rev-parse 'HEAD^{tree}') -ne $expectedTree -or
-    (Invoke-SecureShopGit rev-list --parents -n 1 HEAD) -ne "$newCommit $base") {
-    throw 'El commit no coincide con el árbol y la base auditados'
-}
-Invoke-SecureShopGit push --no-follow-tags --set-upstream origin 'refs/heads/main:refs/heads/main'
-$published = @(Invoke-SecureShopGit ls-remote --symref origin HEAD 'refs/heads/main')
-$published
-if ($published -notcontains "ref: refs/heads/main`tHEAD" -or $published -notcontains "$newCommit`trefs/heads/main") {
-    throw 'El remoto no confirmó main como rama predeterminada con el commit esperado'
-}
-```
-
-Al verificar la salida final, `HEAD` debe apuntar a `refs/heads/main` y su hash debe coincidir con `git -C $repo rev-parse HEAD`. El bloque envía solo `main`, sin etiquetas y sin forzar referencias. [Comandos de instalación](../README.md#arranque-desde-git)
+Se verificó sin autenticación que el repositorio de GitHub tiene visibilidad pública y `main` como rama predeterminada. Los resultados anteriores corresponden a la instantánea validada indicada en cada evidencia. [SecureShop en GitHub](https://github.com/MartinCordero7/Secure-Shop)

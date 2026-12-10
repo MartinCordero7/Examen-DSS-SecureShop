@@ -1,5 +1,14 @@
 # Informe de hallazgos y correcciones
 
+## Principios de seguridad y evidencias
+
+| Principio | Aplicación y verificación |
+| --- | --- |
+| Zero Trust | Cada operación protegida de Órdenes obtiene del servicio de Usuarios la identidad y los roles vigentes. Las consultas de CLIENTE filtran por propietario en SQL. Los clientes HTTP de Órdenes comprueban TLS y el contrato de las respuestas de Usuarios y Productos. Las pruebas rechazan JWT manipulados, roles retirados, UUID ajenos y respuestas inválidas. [Contratos](api.md) · [Modelo y resultados](trazabilidad-stride-cwe.md) |
+| Shift Left | Las validaciones de autorización, precisión decimal y límites tienen pruebas automatizadas en el repositorio. Antes de integrar cambios en Órdenes se ejecutan las unitarias del servicio y la regresión aislada de API, PostgreSQL y Compose. El ensayo SQL fuerza una falla y verifica el rollback dentro del ciclo de desarrollo. [Comandos y evidencias](pruebas.md#regresión-de-integridad-para-la-rúbrica) |
+| Mínimo privilegio | Las rutas declaran sus roles, los permisos técnicos distinguen lectura, reserva, confirmación y liberación, y `orders_app` ejecuta con permisos de datos acotados. Las pruebas Docker comprueban la denegación por alcance y la ausencia de DDL y de accesos cruzados. [Identidades y redes](arquitectura.md) · [Ensayos de privilegios](pruebas.md#compra-procedimientos-y-persistencia) |
+| Defensa en profundidad | Nginx limita tasa y tamaño. Las aplicaciones validan credenciales, permisos y datos. PostgreSQL aplica restricciones, transacciones y auditoría con actor y request ID. La suite comprueba tanto los rechazos HTTP como el SQL directo y la correlación sin JWT en los logs. [Regresión de integridad](pruebas.md#regresión-de-integridad-para-la-rúbrica) |
+
 | Hallazgo inicial o riesgo de integración | Corrección |
 | --- | --- |
 | Sincronización de TypeORM y `create_all` en el arranque | Migraciones versionadas explícitas, cuentas DDL separadas y arranque condicionado a su finalización |

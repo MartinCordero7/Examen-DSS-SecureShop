@@ -78,6 +78,22 @@ def demo_password(role: str) -> str:
     return (DEMO / f"DEMO_{role}_PASSWORD").read_text(encoding="utf-8").strip()
 
 
+def seed_orders(gateway: Gateway) -> None:
+    token, owner = gateway.login("demo.operador", demo_password("OPERATOR"), "OPERADOR")
+    quantities = {"SS-DEMO-KIT": 1, "SS-DEMO-CUA": 2}
+    products = {}
+    for page in range(1, 1001):
+        rows = gateway.call("GET", f"/products?page={page}&limit=100", 200, token=token)
+        products.update({row["sku"]: row for row in rows if row["sku"] in quantities and row["estado"]})
+        if products.keys() == quantities.keys() or len(rows) < 100:
+            break
+    require(products.keys() == quantities.keys(), "Faltan productos activos de la semilla de catálogo")
+    lines = [{"product_id": products[sku]["id"], "cantidad": quantity} for sku, quantity in quantities.items()]
+    order = gateway.order(token, "secureshop-demo-order-v1", lines)
+    require(order["user_id"] == owner["userId"], "Propietario de la semilla incorrecto")
+    print(f"Orden de ejemplo {order['id']} {order['estado']}, total {order['total']}.")
+
+
 def verify(gateway: Gateway) -> None:
     admin, _ = gateway.login("demo.admin", demo_password("ADMIN"), "ADMIN")
     operator, _ = gateway.login("demo.operador", demo_password("OPERATOR"), "OPERADOR")
@@ -145,7 +161,9 @@ def verify(gateway: Gateway) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--credentials", action="store_true", help="Mostrar credenciales de demostración en esta terminal")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--credentials", action="store_true", help="Mostrar credenciales de demostración en esta terminal")
+    mode.add_argument("--seed-orders", action="store_true", help="Crear la orden de ejemplo idempotente")
     args = parser.parse_args()
     require((DEMO / "mode").read_text(encoding="utf-8").strip() == "1", "El proyecto no está en modo demostración")
     if args.credentials:
@@ -154,7 +172,11 @@ def main() -> None:
             "operator_username": "demo.operador", "operator_password": demo_password("OPERATOR"),
         }, indent=2))
         return
-    verify(Gateway(os.environ.get("SECURESHOP_VERIFY_URL", "https://gateway:8080"), os.environ.get("SECURESHOP_CA_FILE")))
+    gateway = Gateway(os.environ.get("SECURESHOP_VERIFY_URL", "https://gateway:8080"), os.environ.get("SECURESHOP_CA_FILE"))
+    if args.seed_orders:
+        seed_orders(gateway)
+    else:
+        verify(gateway)
 
 
 if __name__ == "__main__":

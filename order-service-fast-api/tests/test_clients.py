@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from sqlalchemy.dialects import postgresql
 
 from app.clients import DependencyError, checked_identity
-from app.repository import WRITE_ORDER, scoped_orders
+from app.repository import WRITE_ORDER, scoped_orders, unmaterialized_intents
 from app.schemas import OrderCreate
 
 
@@ -48,6 +48,10 @@ def test_sql_scope_binds_owner_without_inline_interpolation():
     assert "WHERE orders.user_id = " in str(query)
     assert str(customer) not in str(query)
     assert customer in query.params.values()
+    intent_query = unmaterialized_intents(customer).compile(dialect=postgresql.dialect())
+    assert "WHERE order_intents.user_id = " in str(intent_query)
+    assert str(customer) not in str(intent_query)
+    assert customer in intent_query.params.values()
 
 
 def test_order_procedure_binds_historical_names_and_identifiers():

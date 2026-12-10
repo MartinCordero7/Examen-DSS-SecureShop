@@ -34,9 +34,17 @@ class Sessions:
     def scalar(self, _statement):
         return self.order
 
+    def get(self, _model, _order_id):
+        return self.order if self.order.prepared else None
+
+    def get_one(self, _model, _order_id):
+        return self.order
+
     def execute(self, statement, parameters):
         assert statement is WRITE_ORDER and parameters["order_id"] == self.order.id
         lines = parameters["snapshot"]
+        if lines is None:
+            return SimpleNamespace(one=lambda: (self.order.id, True))
         self.order.items = [
             OrderItem(
                 product_id=UUID(line["product_id"]), product_name=line["product_name"],
@@ -49,9 +57,6 @@ class Sessions:
         self.order.prepared = True
         self.order.attempts = 0
         return SimpleNamespace(one=lambda: (self.order.id, False))
-
-    def refresh(self, order, _attributes):
-        assert order is self.order
 
     def flush(self):
         if self.fail_details_once and self.order.prepared:

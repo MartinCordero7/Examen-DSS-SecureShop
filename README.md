@@ -2,6 +2,20 @@
 
 SecureShop expone una API REST por Nginx. Usuarios autentica y entrega los roles vigentes, Productos administra el catálogo e inventario y Órdenes coordina las reservas y conserva los precios históricos. Cada servicio usa su propia instancia PostgreSQL con cuentas independientes de administración, migración y ejecución.
 
+## Integrantes del equipo
+
+- Anabel Davila.
+- Martin Cordero.
+
+**Asignatura:** Desarrollo de Software Seguro.
+
+**Institución:** Universidad de las Fuerzas Armadas ESPE.
+
+| Integrante | Aportes individuales |
+| --- | --- |
+| Anabel Davila | Modelado STRIDE y justificación CWE, trazabilidad de los controles de seguridad y verificación de autenticación, autorización y auditoría. |
+| Martin Cordero | Flujo de Órdenes e integridad transaccional, pruebas de PostgreSQL y rollback, y reproducción con Compose, migraciones y semillas. |
+
 ## Arranque desde Git
 
 Requiere Git, Docker Engine o Docker Desktop con contenedores Linux, Docker Compose v2.24 o superior, acceso a los registros de imágenes y dependencias durante la primera construcción, y el puerto del Gateway disponible. El arranque demo genera la configuración necesaria dentro de Docker y funciona sin `.env`, Node.js, Python, PostgreSQL ni Nginx instalados en el host.
@@ -9,11 +23,14 @@ Requiere Git, Docker Engine o Docker Desktop con contenedores Linux, Docker Comp
 ```bash
 git clone https://github.com/MartinCordero7/Secure-Shop.git
 cd Secure-Shop
-docker compose up --build -d
+docker compose up --build -d --wait
 docker compose ps -a
+docker compose run --rm --no-deps demo-verifier --seed-orders
 ```
 
 La configuración principal arranca en modo demostración. Genera credenciales aleatorias, una CA de demostración y certificados individuales en volúmenes Docker. Ejecuta las migraciones, instala los procedimientos y carga un catálogo, un administrador y un operador ficticios. El Gateway publica HTTPS en `127.0.0.1:8080`. Los puertos 3001, 8000 y 8001 de las aplicaciones y los tres puertos 5432 de PostgreSQL se usan dentro de Docker. Los servicios de inicialización, migración y carga demo terminan con código 0.
+
+Desde volúmenes vacíos, el arranque ejecuta las migraciones, luego `users-demo` carga usuarios y roles y `products-demo` carga el catálogo. Al estar saludable el Gateway, `--seed-orders` inicia sesión como `demo.operador` y compra una unidad de `SS-DEMO-KIT` y dos de `SS-DEMO-CUA` mediante la API. El total inicial esperado es `17.83`. Volver a ejecutar el comando reutiliza la orden y el descuento de inventario mediante la misma clave de idempotencia.
 
 La validación integral se hizo desde un clon Git local limpio con `GATEWAY_PORT=18095` y un nombre de proyecto Compose aislado. Usa el mismo puerto en las URLs y en el entorno Postman si lo cambias. [Resultado de replicabilidad](docs/pruebas.md#replicabilidad-y-despliegue)
 
@@ -65,10 +82,8 @@ La entrega registra **36/36 controles implementados**, **36/36 objetivos de segu
 
 - [Contratos REST y permisos implementados](docs/api.md)
 - [Procedimientos PostgreSQL](docs/procedimientos-almacenados.md)
-- [Diagramas editables](docs/secureshop.drawio)
 - [Hallazgos de seguridad](docs/seguridad.md)
-- [Trazabilidad de las 36 amenazas STRIDE–CWE](docs/trazabilidad-stride-cwe.md)
+- [Modelado escrito y matriz de las 36 amenazas STRIDE–CWE](docs/trazabilidad-stride-cwe.md)
 - [Pruebas y evidencia de ejecución](docs/pruebas.md)
 - [Cierre académico y alcance de la entrega](docs/entrega.md)
-- [Publicación desde PowerShell 5.1](docs/entrega.md#publicación-desde-powershell-51)
 - [Ejemplos de solicitudes cURL](docs/ejemplos-curl.md)
