@@ -4,25 +4,25 @@ SecureShop expone una API REST por Nginx. Usuarios autentica y entrega los roles
 
 ## Integrantes del equipo
 
-- Anabel Davila.
-- Martin Cordero.
-
-**Asignatura:** Desarrollo de Software Seguro.
+- [Martin Cordero](https://github.com/MartinCordero7).
+- [Anabel Davila](https://github.com/JuDav-093).
 
 **Institución:** Universidad de las Fuerzas Armadas ESPE.
 
+**Asignatura:** Desarrollo de Software Seguro.
+
 | Integrante | Aportes individuales |
 | --- | --- |
-| Anabel Davila | Modelado STRIDE y justificación CWE, trazabilidad de los controles de seguridad y verificación de autenticación, autorización y auditoría. |
-| Martin Cordero | Flujo de Órdenes e integridad transaccional, pruebas de PostgreSQL y rollback, y reproducción con Compose, migraciones y semillas. |
+| Martin Cordero | Desarrollo y consolidacion del backend, integridad de ordenes, atomicidad, restricciones PostgreSQL, rollback, concurrencia, idempotencia, automatizacion de verificaciones y documentacion final. 35 pruebas de integridad aprobadas. [Evidencia](docs/evidencias/entrega-definitiva/martin-integridad.md) |
+| Anabel Davila | Verificacion de autenticacion, autorizacion, TLS, permisos y auditoria. Diagnostico y solucion de OpenSSL en Windows, correccion de interferencia entre pruebas de autenticacion y saturacion, y documentacion de resultados. 25 pruebas aprobadas y 1 omitida. [Evidencia](docs/evidencias/entrega-definitiva/anabel-seguridad.md) |
 
 ## Arranque desde Git
 
 Requiere Git, Docker Engine o Docker Desktop con contenedores Linux, Docker Compose v2.24 o superior, acceso a los registros de imágenes y dependencias durante la primera construcción, y el puerto del Gateway disponible. El arranque demo genera la configuración necesaria dentro de Docker y funciona sin `.env`, Node.js, Python, PostgreSQL ni Nginx instalados en el host.
 
 ```bash
-git clone https://github.com/MartinCordero7/Secure-Shop.git
-cd Secure-Shop
+git clone https://github.com/MartinCordero7/Examen-DSS-SecureShop.git
+cd Examen-DSS-SecureShop
 docker compose up --build -d --wait
 docker compose ps -a
 docker compose run --rm --no-deps demo-verifier --seed-orders
