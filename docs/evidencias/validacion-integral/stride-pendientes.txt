@@ -1,0 +1,11 @@
+Proyecto secureshop-test-manual-20261209205456535; código a022a44467c1fb0ed9df5c418a4d3c7f68f3a9dd; Gateway https://127.0.0.1:18095
+PASS I1 - listado 403; perfil propio 200 sin campos privados
+PASS D2 - Usuarios 200/400; Productos 200/422 para los límites 100/101
+PASS D4 - HTTP 422 con body.items/too_long; 51 líneas únicas y cantidades válidas
+PASS T3 - HTTP 422; id y stock_reserved rechazados como extra_forbidden
+PASS T1 - literal inocuo rechazado por filtros (400/422/422) y login (401); filtro UUID válido (200)
+PASS E3 - Productos -> Órdenes sin pasar por Gateway: HTTP 401 y desafío Bearer
+PASS T4 Productos - Productos -> Usuarios: CA/nombre correctos (200); IP ajena al SAN rechazada; HTTP y redirecciones bloqueados
+PASS E6 denegación - rol y precio denegados: identidad técnica sola 401; identidad técnica más JWT CLIENTE 403
+PASS T4 Órdenes - Órdenes -> Usuarios/Productos: CA/nombre correctos (200); IP ajena al SAN rechazada; HTTP y redirecciones bloqueados
+E6: el 401 con credencial sola difiere del 403 previsto literalmente. Revise esta diferencia al cerrar la matriz.

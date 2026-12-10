@@ -1,0 +1,8 @@
+Revisión documentada: a022a44467c1fb0ed9df5c418a4d3c7f68f3a9dd
+Caso: tests/e2e/test_users_http.py::test_internal_identity_requires_service_secret_and_user_token
+Fuente histórica (IDENT-01, docs/pruebas.md de esa revisión): `/auth/internal/me` respondió 200 con ambos y 401 si faltaba uno. Un token técnico solo tampoco autenticó la API administrativa. Los scopes de Product quedan pendientes en Docker.
+Proyección de los registros HTTPS nativos de Usuarios conservados localmente (método, ruta, estado)
+GET /api/v1/auth/internal/me 401
+GET /api/v1/auth/internal/me 401
+GET /api/v1/auth/internal/me 200 request_id=stride-local-user
+El extracto no contiene todos los intercambios del caso. El registro histórico conserva el resultado de la ruta administrativa.

@@ -1,0 +1,7 @@
+Comprobaciones locales suplementarias de cierre STRIDE.
+Código funcional cotejado con a022a44467c1fb0ed9df5c418a4d3c7f68f3a9dd.
+Usuarios se compiló con npm run build. Las siguientes comprobaciones usaron el código Nest compilado.
+PASS local D2/T1: Usuarios acepta 100 y rechaza 101 y un literal con apostrofo en limit.
+PASS local I1: metadatos de listado ADMIN/OPERADOR y perfil propio disponible a CLIENTE.
+PASS local T1: el servicio de login entrega el literal normalizado por separado al QueryBuilder.
+Evidencia parcial de DTO, metadatos y enlace al QueryBuilder. Los casos HTTP y Docker no se ejecutaron desde el sandbox.

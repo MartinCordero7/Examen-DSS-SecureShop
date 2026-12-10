@@ -4,17 +4,18 @@ SecureShop expone una API REST por Nginx. Usuarios autentica y entrega los roles
 
 ## Arranque desde Git
 
-Requiere Git, Docker Engine con contenedores Linux y el complemento Docker Compose v2.24 o superior. Las imágenes descargan sus dependencias durante la construcción. Usa la URL del repositorio que contenga este directorio de entrega.
+Requiere Git, Docker Engine o Docker Desktop con contenedores Linux, Docker Compose v2.24 o superior, acceso a los registros de imágenes y dependencias durante la primera construcción, y el puerto del Gateway disponible. El arranque demo genera la configuración necesaria dentro de Docker y funciona sin `.env`, Node.js, Python, PostgreSQL ni Nginx instalados en el host.
 
 ```bash
-git clone <URL_DEL_REPOSITORIO>
-cd <DIRECTORIO_DEL_PROYECTO>
-docker compose config --quiet
+git clone https://github.com/MartinCordero7/Secure-Shop.git
+cd Secure-Shop
 docker compose up --build -d
 docker compose ps -a
 ```
 
 La configuración principal arranca en modo demostración. Genera credenciales aleatorias, una CA de demostración y certificados individuales en volúmenes Docker. Ejecuta las migraciones, instala los procedimientos y carga un catálogo, un administrador y un operador ficticios. El Gateway publica HTTPS en `127.0.0.1:8080`. Los puertos 3001, 8000 y 8001 de las aplicaciones y los tres puertos 5432 de PostgreSQL se usan dentro de Docker. Los servicios de inicialización, migración y carga demo terminan con código 0.
+
+La validación integral se hizo desde un clon Git local limpio con `GATEWAY_PORT=18095` y un nombre de proyecto Compose aislado. Usa el mismo puerto en las URLs y en el entorno Postman si lo cambias. [Resultado de replicabilidad](docs/pruebas.md#replicabilidad-y-despliegue)
 
 ```bash
 docker compose exec -T gateway cat /run/secureshop/ca/ca.crt > .secureshop-ca.crt
@@ -33,7 +34,7 @@ docker compose run --rm demo-verifier
 
 El verificador se ejecuta dentro de Docker y usa el Gateway para iniciar sesión, crear un cliente, comprar al menos dos productos y comprobar permisos, importes, idempotencia y stock. Termina con código distinto de cero si una comprobación falla. Cada ejecución crea usuarios y órdenes de prueba y consume stock de demostración.
 
-Para usar Postman, importa la [colección](docs/secureshop.postman_collection.json) y el [entorno](docs/secureshop.postman_environment.json). Agrega `.secureshop-ca.crt` como CA del proyecto en Postman y mantén habilitada la validación SSL. Obtén las credenciales mediante el siguiente comando en una terminal privada, rellena los valores locales del entorno y ejecuta la colección con Collection Runner. En Windows PowerShell, exporta el certificado con `docker compose exec -T gateway cat /run/secureshop/ca/ca.crt | Set-Content -Encoding ascii .secureshop-ca.crt` y usa `curl.exe`.
+Importa la colección y el entorno en Postman. Agrega `.secureshop-ca.crt` como CA del proyecto y mantén habilitada la validación SSL. Obtén las credenciales con el siguiente comando en una terminal privada, rellena solo los valores locales de Postman y ejecuta la colección con Collection Runner. [Colección](docs/secureshop.postman_collection.json) · [Entorno de demostración](docs/secureshop.postman_environment.json)
 
 ```bash
 docker compose run --rm demo-verifier --credentials
@@ -45,16 +46,22 @@ El modo demo se restringe a loopback. Para producción provisiona un proyecto di
 docker compose run --rm --env-from-file .env.bootstrap users node dist/database/seed.js
 ```
 
-El alta de usuarios admite una contraseña inicial opcional. Si se omite, ADMIN puede configurarla con `PATCH /api/v1/users/{id}/password` antes del primer inicio de sesión.
+El alta de usuarios admite una contraseña inicial opcional. Si se omite, ADMIN puede configurarla con `PATCH /api/v1/users/{id}/password` antes del primer inicio de sesión. Las comprobaciones académicas se ejecutaron en modo demo. Un despliegue de producción requiere aprovisionar y operar sus propios certificados, secretos y controles de infraestructura.
 
 ## Pruebas y solución de problemas
 
-- Si aparece un error de conexión con el motor, comprueba que Docker Desktop o Docker Engine esté iniciado y ejecute contenedores Linux. Usa `docker version` y `docker compose version`.
+- Comprueba el acceso al motor con `docker version`, `docker compose version` y `docker info`. En Windows, ejecuta los comandos desde una sesión autorizada para acceder al named pipe de Docker Desktop.
 - Si 8080 está ocupado, configura `GATEWAY_PORT` en el entorno o en un `.env` local. La IP de demostración debe ser `127.0.0.1`.
+- En PowerShell, exporta la CA con `docker compose exec -T gateway cat /run/secureshop/ca/ca.crt | Set-Content -Encoding ascii .secureshop-ca.crt` y llama a la URL con `curl.exe --cacert .secureshop-ca.crt`. Si Schannel falla porque la CA local carece de información accesible de revocación, la comprobación demo admite `--ssl-revoke-best-effort` y conserva la verificación de CA y nombre. El resultado tiene alcance de revocación limitado.
 - Si la inicialización falla al reutilizar volúmenes de una instalación previa, comprueba que los secretos coincidan con los originales. Conserva los volúmenes y sigue la guía de adopción. Puedes consultar el estado con `docker compose ps -a` y el resultado de los trabajos con `docker compose logs credentials-init users-migrate products-migrate orders-migrate`. Usa `docker compose config --quiet` para validar configuraciones que reciben secretos.
+- Ejecuta la suite integral con `python -m pytest -q tests` desde la raíz y configura el proyecto aislado, la CA y las credenciales de prueba según el reporte. Solo el ejecutor de pruebas requiere Python en el host. [Reproducción integral](docs/pruebas.md#reproducción-integral)
 - Ejecuta `docker compose stop` para detener el proyecto y conservar los volúmenes.
 
 Swagger se habilita explícitamente en ejecución individual de desarrollo y queda fuera de las rutas públicas del Gateway. En Usuarios usa `NODE_ENV=development` y `ENABLE_DOCS=true`. En Productos y Órdenes usa `APP_ENV=development` y `ENABLE_DOCS=true`.
+
+## Cierre de validación
+
+La entrega registra **36/36 controles implementados**, **36/36 objetivos de seguridad verificados** y **35/36 escenarios literales verificados**. E6 conserva 401 si falta el JWT de usuario y 403 si el JWT identifica a un CLIENTE sin permisos. El cierre aporta nueve resultados adicionales para ocho controles y conserva por separado los 92 casos automatizados únicos. [Evidencia de cierre](docs/evidencias/validacion-integral/stride-pendientes.txt) · [Reproducción del verificador](docs/verificacion-stride-pendiente.md)
 
 - [Contratos REST y permisos implementados](docs/api.md)
 - [Procedimientos PostgreSQL](docs/procedimientos-almacenados.md)
@@ -62,4 +69,6 @@ Swagger se habilita explícitamente en ejecución individual de desarrollo y que
 - [Hallazgos de seguridad](docs/seguridad.md)
 - [Trazabilidad de las 36 amenazas STRIDE–CWE](docs/trazabilidad-stride-cwe.md)
 - [Pruebas y evidencia de ejecución](docs/pruebas.md)
+- [Cierre académico y alcance de la entrega](docs/entrega.md)
+- [Publicación desde PowerShell 5.1](docs/entrega.md#publicación-desde-powershell-51)
 - [Ejemplos de solicitudes cURL](docs/ejemplos-curl.md)

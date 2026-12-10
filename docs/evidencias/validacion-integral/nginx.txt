@@ -1,0 +1,8 @@
+docker : nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+En línea: 1 Carácter: 1
++ docker compose -p $project exec -T gateway nginx -t 2>&1 |
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (nginx: the conf...nf syntax is ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+nginx: configuration file /etc/nginx/nginx.conf test is successful

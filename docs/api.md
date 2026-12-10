@@ -71,3 +71,7 @@ Las respuestas de órdenes usan cadenas decimales para `total`, `precio_unitario
 ## Salud
 
 `GET /health` comprueba la respuesta del Gateway. `GET /health/users`, `/health/products` y `/health/orders` consultan la disponibilidad de la base propia de cada servicio. `GET /api/v1/health` conserva la ruta original de Usuarios. Productos y Órdenes mantienen internamente `GET /health`.
+
+## Alcance de la validación
+
+La demostración integral por el Gateway comprobó el alta de un cliente por ADMIN, su rol CLIENTE, la consulta de catálogo y la creación y consulta de un pedido de dos productos. Las pruebas de permisos de catálogo y órdenes verificaron 403 para operaciones administrativas ajenas al rol y 404 en el acceso de un cliente a una orden ajena. Las rutas internas quedan fuera del Gateway y respondieron 404 incluso con una cabecera técnica. Un token técnico solo carece de la identidad de usuario que exigen las rutas públicas protegidas y se rechaza con 401. Un scope técnico incorrecto en una ruta interna de Productos se rechaza con 403. [Resultados y límites de la evidencia](pruebas.md) · [Matriz STRIDE–CWE](trazabilidad-stride-cwe.md)

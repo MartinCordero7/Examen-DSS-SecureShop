@@ -1,0 +1,9 @@
+Conexiones ocupadas: 15
+Estado del pool: Pool size: 10  Connections in pool: 0 Current Overflow: 5 Current Checked out connections: 15
+HTTP durante agotamiento: 503
+Respuesta: {'detail': 'Persistencia no disponible'}
+Tiempo HTTP: 3.01 segundos
+HTTP despues de recuperar: 200
+Conexiones ocupadas despues de liberar: 0
+Recuperacion del pool: OK
+RESULTADO: PASS

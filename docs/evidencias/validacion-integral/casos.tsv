@@ -1,0 +1,93 @@
+Suite	Tipo	Archivo	Caso y parámetro	Estado consolidado	Evidencia
+Usuarios/Vitest	unitaria	ms-users-nestjs/src/app.controller.spec.ts	AppController > identifica el servicio en el endpoint health	APROBADA	Regresión Vitest de cierre y reporte nativo anterior
+Usuarios/Vitest	unitaria	ms-users-nestjs/src/app.controller.spec.ts	AppController > marca indisponibilidad si falla PostgreSQL	APROBADA	Regresión Vitest de cierre y reporte nativo anterior
+Usuarios/Vitest	unitaria	ms-users-nestjs/src/common/attempt-window.spec.ts	límites de seguridad > limita una identidad sin afectar otra y recupera la ventana al vencer	APROBADA	Regresión Vitest de cierre y reporte nativo anterior
+Usuarios/Vitest	unitaria	ms-users-nestjs/src/common/attempt-window.spec.ts	límites de seguridad > mantiene capacidad acotada y recupera entradas vencidas	APROBADA	Regresión Vitest de cierre y reporte nativo anterior
+Usuarios/Vitest	unitaria	ms-users-nestjs/src/common/attempt-window.spec.ts	límites de seguridad > separa fallas transitorias de persistencia de errores SQL ordinarios	APROBADA	Regresión Vitest de cierre y reporte nativo anterior
+Usuarios/Vitest	unitaria	ms-users-nestjs/src/auth/service-identity.spec.ts	identidad técnica para introspección > acepta las dos identidades independientes	APROBADA	Regresión Vitest de cierre y reporte nativo anterior
+Usuarios/Vitest	unitaria	ms-users-nestjs/src/auth/service-identity.spec.ts	identidad técnica para introspección > deniega una identidad ausente, desconocida o una configuración con valores duplicados	APROBADA	Regresión Vitest de cierre y reporte nativo anterior
+Usuarios/Vitest	unitaria	ms-users-nestjs/src/users/native-queries.spec.ts	consultas parametrizadas de identidad > envía UUID y rol como parámetros del driver y obtiene solo la identidad	APROBADA	Regresión Vitest de cierre y reporte nativo anterior
+Usuarios/Vitest	contrato HTTP	ms-users-nestjs/test/app.e2e-spec.ts	Contrato HTTP público de User Service > GET /api/v1/health devuelve 200 cuando PostgreSQL responde	APROBADA	Regresión Vitest de cierre y reporte nativo anterior
+Usuarios/Vitest	contrato HTTP	ms-users-nestjs/test/app.e2e-spec.ts	Contrato HTTP público de User Service > GET /api/v1/health devuelve 503 ante una falla de PostgreSQL	APROBADA	Regresión Vitest de cierre y reporte nativo anterior
+Productos/Pytest	unitaria	product-service-fast-api/tests/test_reservation.py	test_reservation_quantity_is_a_bounded_integer[0]	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Productos/Pytest	unitaria	product-service-fast-api/tests/test_reservation.py	test_reservation_quantity_is_a_bounded_integer[-1]	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Productos/Pytest	unitaria	product-service-fast-api/tests/test_reservation.py	test_reservation_quantity_is_a_bounded_integer[1001]	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Productos/Pytest	unitaria	product-service-fast-api/tests/test_reservation.py	test_reservation_quantity_is_a_bounded_integer[True]	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Productos/Pytest	unitaria	product-service-fast-api/tests/test_reservation.py	test_reservation_quantity_is_a_bounded_integer[2]	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Productos/Pytest	unitaria	product-service-fast-api/tests/test_reservation.py	test_duplicate_products_are_rejected_before_writing	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Productos/Pytest	unitaria	product-service-fast-api/tests/test_reservation.py	test_confirmed_reservation_never_releases_stock_even_after_expiration	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Productos/Pytest	unitaria	product-service-fast-api/tests/test_reservation.py	test_reservation_procedure_keeps_uuid_and_document_as_bound_values	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Productos/Pytest	unitaria	product-service-fast-api/tests/test_reservation.py	test_available_stock_excludes_holds_and_inactive_catalog_items	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Productos/Pytest	unitaria	product-service-fast-api/tests/test_reservation.py	test_catalog_audit_is_enlisted_before_commit_with_exact_price	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Productos/Pytest	unitaria	product-service-fast-api/tests/test_reservation.py	test_catalog_update_rejects_internal_stock_reservation_fields	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_clients.py	test_identity_client_propagates_token_and_request_id	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_clients.py	test_invalid_identity_response_denies_access[401-401]	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_clients.py	test_invalid_identity_response_denies_access[429-503]	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_clients.py	test_invalid_identity_response_denies_access[503-503]	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_clients.py	test_invalid_identity_response_denies_access[200-502]	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_clients.py	test_invalid_identity_response_denies_access[302-502]	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_clients.py	test_timeout_fails_closed	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_clients.py	test_sql_scope_binds_owner_without_inline_interpolation	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_clients.py	test_order_procedure_binds_historical_names_and_identifiers	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_clients.py	test_order_input_rejects_external_prices_and_audit_attribution	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_coordinator.py	test_prepare_then_confirm	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_coordinator.py	test_timeout_after_remote_confirmation_is_resolved_by_status	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_coordinator.py	test_failure_writing_details_releases_and_never_confirms	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_coordinator.py	test_inventory_rejection_creates_terminal_failure	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_coordinator.py	test_retry_then_new_coordinator_recovers_prepared_order	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Órdenes/Pytest	unitaria	order-service-fast-api/tests/test_coordinator.py	test_bounded_mutation_retries_switch_to_release_without_guessing	APROBADA	Reporte nativo anterior; identidad del caso reconstruida desde el archivo validado
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_catalog_roles_and_categories	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_create_order_idempotency_roles_and_historical_price	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_inventory_conflict[missing]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_inventory_conflict[inactive]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_inventory_conflict[deleted]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_inventory_conflict[stock]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_failed_multi_item_reservation_leaves_stock_available	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_two_product_order_requires_current_role_and_preserves_each_line	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_concurrent_last_unit_and_same_key	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_line_validation[changes0]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_line_validation[changes1]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_line_validation[changes2]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_line_validation[changes3]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_line_validation[changes4]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_line_validation[changes5]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	E2E	tests/e2e/test_checkout.py	test_order_creation_whitelist_and_required_key	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_login_and_password_rejection	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_signed_claim_validation[expired]	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_signed_claim_validation[issuer]	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_signed_claim_validation[audience]	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_signed_claim_validation[missing_exp]	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_signed_claim_validation[type]	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_signed_claim_validation[unknown_user]	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_signed_claim_validation[algorithm]	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_signature_tampering_and_identity_headers	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_user_permissions_and_profile_whitelist	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_live_role_changes_logout_and_disabled_account	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_existing_modules_menus_roles_and_assignments	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_registration_assigns_client_and_rejects_privileged_role_or_duplicate	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_registration_has_a_bounded_quota_for_an_authenticated_actor	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_internal_identity_requires_service_secret_and_user_token	APROBADA	Omitida en Docker; aprobada nativa (identidad-nativa.txt)
+Raíz/Pytest	HTTP	tests/e2e/test_users_http.py	test_login_quota_returns_http_429	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	infraestructura	tests/integration/test_compose_config.py	test_compose_publishes_only_gateway_and_separates_database_networks	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	integración	tests/integration/test_compose_runtime.py	test_technical_credentials_and_scopes	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	integración	tests/integration/test_compose_runtime.py	test_services_cannot_reach_foreign_database_ports	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	integración	tests/integration/test_compose_runtime.py	test_reservation_expiry_and_idempotent_release	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	integración	tests/integration/test_compose_runtime.py	test_dependency_outages_and_restart_reconciliation	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	integración	tests/integration/test_compose_runtime.py	test_versioned_procedures_execute_under_local_runtime_roles[users-users_db]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	integración	tests/integration/test_compose_runtime.py	test_versioned_procedures_execute_under_local_runtime_roles[products-product_db]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	integración	tests/integration/test_compose_runtime.py	test_versioned_procedures_execute_under_local_runtime_roles[orders-orders_db]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	integración	tests/integration/test_compose_runtime.py	test_database_runtime_uses_tls_without_ddl_permissions[users-users_db]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	integración	tests/integration/test_compose_runtime.py	test_database_runtime_uses_tls_without_ddl_permissions[products-product_db]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	integración	tests/integration/test_compose_runtime.py	test_database_runtime_uses_tls_without_ddl_permissions[orders-orders_db]	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	integración	tests/integration/test_compose_runtime.py	test_audit_persists_changes_attributed_to_two_operators_and_correlates_order	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	unitaria	tests/integration/test_order_policy.py	OrderPolicyTests::test_customer_scope_and_staff_scope	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	unitaria	tests/integration/test_order_policy.py	OrderPolicyTests::test_idempotency_compares_quantities_but_does_not_depend_on_line_order	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	unitaria	tests/integration/test_order_policy.py	OrderPolicyTests::test_money_uses_decimal	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	seguridad	tests/security/test_gateway.py	test_internal_and_unknown_routes_are_blocked	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	seguridad	tests/security/test_gateway.py	test_request_id_and_identity_header_controls	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	seguridad	tests/security/test_gateway.py	test_gateway_rejects_oversized_order_and_throttles_login	APROBADA	Docker (pytest.xml)
+Raíz/Pytest	seguridad	tests/security/test_secret_initialization.py	test_demo_secrets_are_generated_without_an_environment_file	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	seguridad	tests/security/test_secret_initialization.py	test_existing_credentials_are_preserved_and_mismatch_is_rejected	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	seguridad	tests/security/test_secret_initialization.py	test_production_requires_provisioned_secrets_on_first_start	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	seguridad	tests/security/test_tls_policy.py	test_pki_preserves_separate_leaf_certificates_after_restart	APROBADA	Docker (pytest.xml) y regresión de la suite nativa
+Raíz/Pytest	seguridad	tests/security/test_tls_policy.py	test_https_client_accepts_trust_and_rejects_unknown_ca_hostname_and_plaintext	APROBADA	Docker (pytest.xml) y regresión de la suite nativa

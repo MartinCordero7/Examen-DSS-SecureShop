@@ -1,0 +1,7 @@
+Conexiones ocupadas: 15
+Estado del pool: Pool size: 10  Connections in pool: 0 Current Overflow: 5 Current Checked out connections: 15
+Conexion adicional rechazada correctamente
+Tiempo de espera: 3.0 segundos
+Conexiones ocupadas despues de liberar: 0
+Recuperacion del pool: OK
+RESULTADO: PASS

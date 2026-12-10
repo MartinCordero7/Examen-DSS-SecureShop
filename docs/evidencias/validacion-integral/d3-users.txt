@@ -1,0 +1,11 @@
+Limite configurado: 10
+Conexiones totales: 10
+Conexiones libres: 0
+Conexion adicional rechazada: true
+Tiempo de espera: 5.00
+HTTP durante agotamiento: 503
+Respuesta: {"message":"Persistencia no disponible","error":"Service Unavailable","statusCode":503}
+HTTP despues de recuperar: 200
+Conexiones pendientes: 0
+Recuperacion del pool: OK
+RESULTADO: PASS

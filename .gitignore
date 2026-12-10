@@ -5,6 +5,8 @@
 .secureshop-cache/
 .venv*/
 **/.venv*/
+venv/
+pytest-venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -24,4 +26,6 @@ dump*.sql
 dumps/
 backups/
 *.key
+*.pem
 *.p12
+*.pfx

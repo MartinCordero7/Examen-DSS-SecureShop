@@ -1,0 +1,9 @@
+Comprobación de cierre con Python ssl/urllib y la CA pública del entorno manual.
+Destino local 127.0.0.1:18095.
+HTTPS con CA local /health: 200
+HTTPS con CA local /health/users: 200
+HTTPS con CA local /health/products: 200
+HTTPS con CA local /health/orders: 200
+CA no confiable: rechazo (unable to get local issuer certificate)
+Nombre incorrecto: rechazo (Hostname mismatch, certificate is not valid for 'nombre-incorrecto.example.test'.)
+HTTP claro rechazado: 400
