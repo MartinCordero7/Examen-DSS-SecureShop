@@ -29,3 +29,37 @@ El SHA-256 del Word coincide con la copia validada. Su valor es `BD9B372183239A3
 ## Repositorio público
 
 Se verificó sin autenticación que el repositorio de GitHub tiene visibilidad pública y `main` como rama predeterminada. Los resultados anteriores corresponden a la instantánea validada indicada en cada evidencia. [SecureShop en GitHub](https://github.com/MartinCordero7/Secure-Shop)
+
+## Entrega definitiva y contribuciones individuales
+
+Repositorio definitivo:
+https://github.com/MartinCordero7/Examen-DSS-SecureShop
+
+Repositorio de procedencia:
+https://github.com/MartinCordero7/Secure-Shop
+
+### Martin Cordero
+
+- Verificacion de integridad de ordenes.
+- Atomicidad, rollback, concurrencia e idempotencia.
+- Automatizacion de pruebas mediante PowerShell.
+- 35 pruebas aprobadas en 47.57 segundos.
+- Documentacion y cierre de la entrega.
+- Commit de verificacion: c39a291.
+
+### Anabel Davila
+
+- Verificacion de autenticacion, autorizacion y auditoria.
+- Diagnostico y solucion de OpenSSL en Windows.
+- Correccion de interferencia entre pruebas de seguridad.
+- 25 pruebas aprobadas y 1 omitida en 18.82 segundos.
+- Documentacion de evidencias.
+- Commits: 400ab6e y 3e6c86f.
+
+### Evidencias individuales
+
+- [Integridad](evidencias/entrega-definitiva/martin-integridad.md)
+- [Seguridad](evidencias/entrega-definitiva/anabel-seguridad.md)
+
+La validacion integral de la version definitiva se
+realizara desde la rama main del nuevo repositorio.
