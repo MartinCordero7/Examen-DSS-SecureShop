@@ -1,0 +1,492 @@
+name: secureshop
+
+services:
+  tls-init:
+    build: ./infra/tls
+    network_mode: none
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    environment:
+      SECURESHOP_DEMO: "${SECURESHOP_DEMO:-1}"
+    volumes:
+      - tls-ca:/state/ca
+      - tls-issuer:/state/issuer
+      - tls-gateway:/state/gateway
+      - tls-users:/state/users
+      - tls-products:/state/products
+      - tls-orders:/state/orders
+      - tls-users_db:/state/users_db
+      - tls-product_db:/state/product_db
+      - tls-orders_db:/state/orders_db
+
+  credentials-init:
+    image: python:3.13-slim-bookworm
+    network_mode: none
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    command: ["python", "/opt/secureshop/init.py"]
+    environment:
+      SECURESHOP_DEMO: "${SECURESHOP_DEMO:-1}"
+      GATEWAY_BIND: "${GATEWAY_BIND:-127.0.0.1}"
+      USERS_ADMIN_PASSWORD: "${USERS_ADMIN_PASSWORD:-}"
+      USERS_MIGRATION_PASSWORD: "${USERS_MIGRATION_PASSWORD:-}"
+      USERS_APP_PASSWORD: "${USERS_APP_PASSWORD:-}"
+      PRODUCTS_ADMIN_PASSWORD: "${PRODUCTS_ADMIN_PASSWORD:-}"
+      PRODUCTS_MIGRATION_PASSWORD: "${PRODUCTS_MIGRATION_PASSWORD:-}"
+      PRODUCTS_APP_PASSWORD: "${PRODUCTS_APP_PASSWORD:-}"
+      ORDERS_ADMIN_PASSWORD: "${ORDERS_ADMIN_PASSWORD:-}"
+      ORDERS_MIGRATION_PASSWORD: "${ORDERS_MIGRATION_PASSWORD:-}"
+      ORDERS_APP_PASSWORD: "${ORDERS_APP_PASSWORD:-}"
+      JWT_SECRET: "${JWT_SECRET:-}"
+      ORDER_READ_TOKEN: "${ORDER_READ_TOKEN:-}"
+      ORDER_RESERVE_TOKEN: "${ORDER_RESERVE_TOKEN:-}"
+      ORDER_CONFIRM_TOKEN: "${ORDER_CONFIRM_TOKEN:-}"
+      ORDER_RELEASE_TOKEN: "${ORDER_RELEASE_TOKEN:-}"
+      IDENTITY_PRODUCT_TOKEN: "${IDENTITY_PRODUCT_TOKEN:-}"
+      IDENTITY_ORDER_TOKEN: "${IDENTITY_ORDER_TOKEN:-}"
+    volumes:
+      - identity-product-credentials:/state/identity-product
+      - identity-order-credentials:/state/identity-order
+      - ./infra/secrets/init.py:/opt/secureshop/init.py:ro
+      - users-admin-credentials:/state/users/admin
+      - users-migration-credentials:/state/users/migration
+      - users-app-credentials:/state/users/app
+      - products-admin-credentials:/state/products/admin
+      - products-migration-credentials:/state/products/migration
+      - products-app-credentials:/state/products/app
+      - orders-admin-credentials:/state/orders/admin
+      - orders-migration-credentials:/state/orders/migration
+      - orders-app-credentials:/state/orders/app
+      - jwt-credentials:/state/jwt
+      - stock-credentials:/state/stock
+      - demo-credentials:/state/demo
+
+  users_db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    entrypoint: ["/bin/bash", "/opt/secureshop/start-db.sh"]
+    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
+    environment:
+      POSTGRES_DB: users_db
+      POSTGRES_USER: users_admin
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=scram-sha-256
+      MIGRATION_ROLE: users_migrator
+      RUNTIME_ROLE: users_app
+    volumes:
+      - tls-ca:/run/secureshop/ca:ro
+      - tls-users_db:/run/secureshop/tls:ro
+      - users_db_data:/var/lib/postgresql
+      - users-admin-credentials:/run/secureshop/admin:ro
+      - users-migration-credentials:/run/secureshop/migration:ro
+      - users-app-credentials:/run/secureshop/app:ro
+      - ./infra/postgres/start.sh:/opt/secureshop/start-db.sh:ro
+      - ./infra/postgres/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+      - ./infra/postgres/pg_hba.conf:/opt/secureshop/pg_hba.conf:ro
+    depends_on:
+      tls-init: {condition: service_completed_successfully}
+      credentials-init: {condition: service_completed_successfully}
+    networks: [users-db]
+    healthcheck:
+      test: ["CMD-SHELL", "PGSSLMODE=verify-full PGSSLROOTCERT=/run/secureshop/ca/ca.crt pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
+
+  product_db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    entrypoint: ["/bin/bash", "/opt/secureshop/start-db.sh"]
+    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
+    environment:
+      POSTGRES_DB: product_db
+      POSTGRES_USER: products_admin
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=scram-sha-256
+      MIGRATION_ROLE: products_migrator
+      RUNTIME_ROLE: products_app
+    volumes:
+      - tls-ca:/run/secureshop/ca:ro
+      - tls-product_db:/run/secureshop/tls:ro
+      - product_db_data:/var/lib/postgresql/data
+      - products-admin-credentials:/run/secureshop/admin:ro
+      - products-migration-credentials:/run/secureshop/migration:ro
+      - products-app-credentials:/run/secureshop/app:ro
+      - ./infra/postgres/start.sh:/opt/secureshop/start-db.sh:ro
+      - ./infra/postgres/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+      - ./infra/postgres/pg_hba.conf:/opt/secureshop/pg_hba.conf:ro
+    depends_on:
+      tls-init: {condition: service_completed_successfully}
+      credentials-init: {condition: service_completed_successfully}
+    networks: [products-db]
+    healthcheck:
+      test: ["CMD-SHELL", "PGSSLMODE=verify-full PGSSLROOTCERT=/run/secureshop/ca/ca.crt pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
+
+  orders_db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    entrypoint: ["/bin/bash", "/opt/secureshop/start-db.sh"]
+    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
+    environment:
+      POSTGRES_DB: orders_db
+      POSTGRES_USER: orders_admin
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=scram-sha-256
+      MIGRATION_ROLE: orders_migrator
+      RUNTIME_ROLE: orders_app
+    volumes:
+      - tls-ca:/run/secureshop/ca:ro
+      - tls-orders_db:/run/secureshop/tls:ro
+      - orders_db_data:/var/lib/postgresql/data
+      - orders-admin-credentials:/run/secureshop/admin:ro
+      - orders-migration-credentials:/run/secureshop/migration:ro
+      - orders-app-credentials:/run/secureshop/app:ro
+      - ./infra/postgres/start.sh:/opt/secureshop/start-db.sh:ro
+      - ./infra/postgres/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+      - ./infra/postgres/pg_hba.conf:/opt/secureshop/pg_hba.conf:ro
+    depends_on:
+      tls-init: {condition: service_completed_successfully}
+      credentials-init: {condition: service_completed_successfully}
+    networks: [orders-db]
+    healthcheck:
+      test: ["CMD-SHELL", "PGSSLMODE=verify-full PGSSLROOTCERT=/run/secureshop/ca/ca.crt pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
+
+
+  users-migrate:
+    build: ./ms-users-nestjs
+    image: secureshop/users:local
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    group_add: ['20000']
+    entrypoint: ["/bin/sh", "/opt/secureshop/application.sh"]
+    command: ["node", "dist/database/data-source.js"]
+    environment:
+      DB_SSL: 'true'
+      DB_CA_FILE: /run/secureshop/ca/ca.crt
+      DB_HOST: users_db
+      DB_PORT: "5432"
+      DB_DATABASE: users_db
+      DB_USERNAME: users_migrator
+    volumes:
+      - tls-ca:/run/secureshop/ca:ro
+      - users-migration-credentials:/run/secureshop/db:ro
+      - ./infra/secrets/application.sh:/opt/secureshop/application.sh:ro
+    networks: [users-db]
+    depends_on:
+      users_db: {condition: service_healthy}
+
+  users-demo:
+    build: ./ms-users-nestjs
+    image: secureshop/users:local
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    group_add: ['20000']
+    entrypoint: ["/bin/sh", "/opt/secureshop/application.sh"]
+    command: ["node", "dist/database/demo.js"]
+    environment:
+      DB_SSL: 'true'
+      DB_CA_FILE: /run/secureshop/ca/ca.crt
+      DB_HOST: users_db
+      DB_PORT: "5432"
+      DB_DATABASE: users_db
+      DB_USERNAME: users_app
+      NODE_ENV: production
+    volumes:
+      - tls-ca:/run/secureshop/ca:ro
+      - users-app-credentials:/run/secureshop/db:ro
+      - ./infra/secrets/application.sh:/opt/secureshop/application.sh:ro
+      - jwt-credentials:/run/secureshop/jwt:ro
+      - demo-credentials:/run/secureshop/demo:ro
+    networks: [users-db]
+    depends_on:
+      users-migrate: {condition: service_completed_successfully}
+
+  users:
+    build: ./ms-users-nestjs
+    image: secureshop/users:local
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    group_add: ['20000']
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/secureshop/application.sh"]
+    command: ["node", "dist/main.js"]
+    environment:
+      DB_SSL: 'true'
+      DB_CA_FILE: /run/secureshop/ca/ca.crt
+      TLS_SERVER_KEY: /run/secureshop/tls/server.key
+      TLS_SERVER_CERT: /run/secureshop/tls/server.crt
+      NODE_EXTRA_CA_CERTS: /run/secureshop/ca/ca.crt
+      DB_HOST: users_db
+      DB_PORT: "5432"
+      DB_DATABASE: users_db
+      DB_USERNAME: users_app
+      NODE_ENV: production
+      PORT: "3001"
+      GATEWAY_PROXY_HOST: gateway
+    volumes:
+      - identity-order-credentials:/run/secureshop/identity-order:ro
+      - identity-product-credentials:/run/secureshop/identity-product:ro
+      - tls-ca:/run/secureshop/ca:ro
+      - tls-users:/run/secureshop/tls:ro
+      - users-app-credentials:/run/secureshop/db:ro
+      - ./infra/secrets/application.sh:/opt/secureshop/application.sh:ro
+      - jwt-credentials:/run/secureshop/jwt:ro
+    depends_on:
+      users-migrate: {condition: service_completed_successfully}
+      users-demo: {condition: service_completed_successfully}
+      users_db: {condition: service_healthy}
+    networks: [users-db, gateway-users, users-products, users-orders]
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('node:https').get('https://127.0.0.1:3001/api/v1/health', r => { r.resume(); process.exitCode = r.statusCode === 200 ? 0 : 1; }).on('error', () => { process.exitCode = 1; })"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+      start_period: 10s
+
+  products-migrate:
+    build: ./product-service-fast-api
+    image: secureshop/products:local
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    group_add: ['20000']
+    entrypoint: ["/bin/sh", "/opt/secureshop/application.sh"]
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /run/secureshop/ca/ca.crt
+      DB_HOST: product_db
+      DB_PORT: "5432"
+      DB_NAME: product_db
+      DB_USER: products_migrator
+    volumes:
+      - tls-ca:/run/secureshop/ca:ro
+      - products-migration-credentials:/run/secureshop/db:ro
+      - ./infra/secrets/application.sh:/opt/secureshop/application.sh:ro
+    networks: [products-db]
+    depends_on:
+      product_db: {condition: service_healthy}
+
+  products-demo:
+    build: ./product-service-fast-api
+    image: secureshop/products:local
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    group_add: ['20000']
+    entrypoint: ["/bin/sh", "/opt/secureshop/catalog-demo.sh"]
+    command: []
+    environment:
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /run/secureshop/ca/ca.crt
+      DB_HOST: product_db
+      DB_PORT: "5432"
+      DB_NAME: product_db
+      DB_USER: products_app
+      SECURESHOP_DEMO: "${SECURESHOP_DEMO:-1}"
+    volumes:
+      - tls-ca:/run/secureshop/ca:ro
+      - products-app-credentials:/run/secureshop/db:ro
+      - ./infra/secrets/application.sh:/opt/secureshop/application.sh:ro
+      - ./infra/secrets/catalog-demo.sh:/opt/secureshop/catalog-demo.sh:ro
+    networks: [products-db]
+    depends_on:
+      products-migrate: {condition: service_completed_successfully}
+
+  products:
+    build: ./product-service-fast-api
+    image: secureshop/products:local
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    group_add: ['20000']
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/secureshop/application.sh"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers", "--ssl-keyfile", "/run/secureshop/tls/server.key", "--ssl-certfile", "/run/secureshop/tls/server.crt"]
+    environment:
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /run/secureshop/ca/ca.crt
+      TLS_CA_FILE: /run/secureshop/ca/ca.crt
+      DB_HOST: product_db
+      DB_PORT: "5432"
+      DB_NAME: product_db
+      DB_USER: products_app
+      USER_SERVICE_URL: https://users:3001
+    volumes:
+      - identity-product-credentials:/run/secureshop/identity-product:ro
+      - tls-ca:/run/secureshop/ca:ro
+      - tls-products:/run/secureshop/tls:ro
+      - products-app-credentials:/run/secureshop/db:ro
+      - ./infra/secrets/application.sh:/opt/secureshop/application.sh:ro
+      - stock-credentials:/run/secureshop/stock:ro
+    depends_on:
+      products-migrate: {condition: service_completed_successfully}
+      products-demo: {condition: service_completed_successfully}
+      product_db: {condition: service_healthy}
+    networks: [products-db, gateway-products, users-products, products-orders]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://127.0.0.1:8000/health', timeout=2, context=ssl.create_default_context(cafile='/run/secureshop/ca/ca.crt')).close()"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+      start_period: 10s
+
+  orders-migrate:
+    build: ./order-service-fast-api
+    image: secureshop/orders:local
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    group_add: ['20000']
+    entrypoint: ["/bin/sh", "/opt/secureshop/application.sh"]
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /run/secureshop/ca/ca.crt
+      DB_HOST: orders_db
+      DB_PORT: "5432"
+      DB_NAME: orders_db
+      DB_USER: orders_migrator
+    volumes:
+      - tls-ca:/run/secureshop/ca:ro
+      - orders-migration-credentials:/run/secureshop/db:ro
+      - ./infra/secrets/application.sh:/opt/secureshop/application.sh:ro
+    networks: [orders-db]
+    depends_on:
+      orders_db: {condition: service_healthy}
+
+  orders:
+    build: ./order-service-fast-api
+    image: secureshop/orders:local
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    group_add: ['20000']
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/secureshop/application.sh"]
+    command: ["uvicorn", "app.main:application", "--factory", "--host", "0.0.0.0", "--port", "8001", "--no-access-log", "--no-proxy-headers", "--ssl-keyfile", "/run/secureshop/tls/server.key", "--ssl-certfile", "/run/secureshop/tls/server.crt"]
+    environment:
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /run/secureshop/ca/ca.crt
+      TLS_CA_FILE: /run/secureshop/ca/ca.crt
+      DB_HOST: orders_db
+      DB_PORT: "5432"
+      DB_NAME: orders_db
+      DB_USER: orders_app
+      USER_SERVICE_URL: https://users:3001
+      PRODUCT_SERVICE_URL: https://products:8000
+    volumes:
+      - identity-order-credentials:/run/secureshop/identity-order:ro
+      - tls-ca:/run/secureshop/ca:ro
+      - tls-orders:/run/secureshop/tls:ro
+      - orders-app-credentials:/run/secureshop/db:ro
+      - ./infra/secrets/application.sh:/opt/secureshop/application.sh:ro
+      - stock-credentials:/run/secureshop/stock:ro
+    depends_on:
+      orders-migrate: {condition: service_completed_successfully}
+      orders_db: {condition: service_healthy}
+    networks: [orders-db, gateway-orders, users-orders, products-orders]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://127.0.0.1:8001/health', timeout=2, context=ssl.create_default_context(cafile='/run/secureshop/ca/ca.crt')).close()"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+      start_period: 10s
+
+  gateway:
+    build: ./api-gateway
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    user: "101:101"
+    group_add: ["20000"]
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - tls-ca:/run/secureshop/ca:ro
+      - tls-gateway:/run/secureshop/tls:ro
+      - ./api-gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./api-gateway/conf.d:/etc/nginx/conf.d:ro
+    ports:
+      - "${GATEWAY_BIND:-127.0.0.1}:${GATEWAY_PORT:-8080}:8080"
+    networks: [edge, gateway-users, gateway-products, gateway-orders]
+    depends_on:
+      users: {condition: service_healthy}
+      products: {condition: service_healthy}
+      orders: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--cacert", "/run/secureshop/ca/ca.crt", "https://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+
+  demo-verifier:
+    image: python:3.13-slim-bookworm
+    profiles: [tools]
+    user: "10001:10001"
+    group_add: ['20000']
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    logging: {driver: "none"}
+    networks: [edge]
+    environment:
+      SECURESHOP_VERIFY_URL: https://gateway:8080
+      SECURESHOP_CA_FILE: /run/secureshop/ca/ca.crt
+      PYTHONDONTWRITEBYTECODE: "1"
+    entrypoint: ["python", "/opt/secureshop/verify-demo.py"]
+    volumes:
+      - tls-ca:/run/secureshop/ca:ro
+      - ./scripts/verify-demo.py:/opt/secureshop/verify-demo.py:ro
+      - demo-credentials:/run/secureshop/demo:ro
+    depends_on:
+      gateway: {condition: service_healthy}
+      credentials-init: {condition: service_completed_successfully}
+
+volumes:
+  users_db_data:
+  product_db_data:
+  orders_db_data:
+  users-admin-credentials:
+  users-migration-credentials:
+  users-app-credentials:
+  products-admin-credentials:
+  products-migration-credentials:
+  products-app-credentials:
+  orders-admin-credentials:
+  orders-migration-credentials:
+  orders-app-credentials:
+  jwt-credentials:
+  stock-credentials:
+  demo-credentials:
+  tls-ca:
+  tls-issuer:
+  tls-gateway:
+  tls-users:
+  tls-products:
+  tls-orders:
+  tls-users_db:
+  tls-product_db:
+  tls-orders_db:
+  identity-product-credentials:
+  identity-order-credentials:
+
+networks:
+  edge:
+  gateway-users: {internal: true}
+  gateway-products: {internal: true}
+  gateway-orders: {internal: true}
+  users-products: {internal: true}
+  users-orders: {internal: true}
+  products-orders: {internal: true}
+  users-db: {internal: true}
+  products-db: {internal: true}
+  orders-db: {internal: true}

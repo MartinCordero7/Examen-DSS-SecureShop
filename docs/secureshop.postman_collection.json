@@ -1,0 +1,721 @@
+{
+  "info": {
+    "name": "SecureShop · Demostración backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecutar en Collection Runner. Usa datos ficticios y persiste órdenes y stock en el entorno de prueba."
+  },
+  "item": [
+    {
+      "name": "01 Iniciar sesión como ADMIN",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "const auth = pm.response.json();",
+              "pm.test(\"Rol de sesión\", () => pm.expect(auth.user.roles).to.include(\"ADMIN\"));",
+              "pm.collectionVariables.set(\"admin_token\", auth.accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"identifier\": \"{{admin_username}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "02 Buscar el rol CLIENTE",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "const role = pm.response.json().data.find(row => row.rol === \"CLIENTE\" && row.estado);",
+              "pm.test(\"Rol CLIENTE activo\", () => pm.expect(role).to.be.an(\"object\"));",
+              "pm.collectionVariables.set(\"client_role\", role.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/roles?limit=100"
+      }
+    },
+    {
+      "name": "03 Crear y asignar el cliente",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn(\"{{$guid}}\").replace(/-/g, \"\");",
+              "const phone = \"0\" + String(BigInt(\"0x\" + id.slice(0, 10)) % 1000000000n).padStart(9, \"0\");",
+              "const identification = \"8\" + String(BigInt(\"0x\" + id.slice(-10)) % 1000000000n).padStart(9, \"0\");",
+              "pm.collectionVariables.set(\"customer_email\", \"postman-\" + id + \"@example.test\");",
+              "pm.collectionVariables.set(\"customer_password\", id + pm.variables.replaceIn(\"{{$guid}}\"));",
+              "pm.collectionVariables.set(\"customer_phone\", phone);",
+              "pm.collectionVariables.set(\"customer_id_number\", identification);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+              "const profile = pm.response.json();",
+              "pm.test(\"El rol se asignó al cliente\", () => pm.expect(profile.userRoles.some(row => row.role.id === pm.collectionVariables.get(\"client_role\"))).to.eql(true));",
+              "pm.collectionVariables.set(\"customer_id\", profile.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/users",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cedula\": \"{{customer_id_number}}\",\n  \"nombres\": \"Usuario de prueba\",\n  \"apellidos\": \"O'Connor\",\n  \"fechaNacimiento\": \"1990-01-01\",\n  \"email\": \"{{customer_email}}\",\n  \"telefono\": \"{{customer_phone}}\",\n  \"roleId\": \"{{client_role}}\",\n  \"password\": \"{{customer_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "04 Iniciar sesión como OPERADOR",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "const auth = pm.response.json();",
+              "pm.test(\"Rol de sesión\", () => pm.expect(auth.user.roles).to.include(\"OPERADOR\"));",
+              "pm.collectionVariables.set(\"operator_token\", auth.accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"identifier\": \"{{operator_username}}\",\n  \"password\": \"{{operator_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "05 Consultar catálogo como OPERADOR",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "const products = pm.response.json().filter(p => p.sku.startsWith(\"SS-DEMO-\") && p.estado && p.stock_disponible >= 3);",
+              "pm.test(\"Dos productos disponibles\", () => pm.expect(products.length).to.be.at.least(2));",
+              "pm.collectionVariables.set(\"product_1\", products[0].id);",
+              "pm.collectionVariables.set(\"product_2\", products[1].id);",
+              "pm.collectionVariables.set(\"products_before\", JSON.stringify(products.slice(0, 2)));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{operator_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/products?limit=100"
+      }
+    },
+    {
+      "name": "06 Iniciar sesión como CLIENTE",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "const auth = pm.response.json();",
+              "pm.test(\"Rol de sesión\", () => pm.expect(auth.user.roles).to.include(\"CLIENTE\"));",
+              "pm.collectionVariables.set(\"customer_token\", auth.accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"identifier\": \"{{customer_email}}\",\n  \"password\": \"{{customer_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "07 Comprobar identidad del cliente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "pm.test(\"Identidad y rol\", () => { const me = pm.response.json(); pm.expect(me.userId).to.eql(pm.collectionVariables.get(\"customer_id\")); pm.expect(me.roles).to.eql([\"CLIENTE\"]); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/auth/me"
+      }
+    },
+    {
+      "name": "08 Listar productos como CLIENTE",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "const ids = pm.response.json().map(p => p.id);",
+              "pm.test(\"El cliente consulta ambos productos\", () => { pm.expect(ids).to.include(pm.collectionVariables.get(\"product_1\")); pm.expect(ids).to.include(pm.collectionVariables.get(\"product_2\")); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/products?limit=100"
+      }
+    },
+    {
+      "name": "09 Crear una orden con dos productos",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"idempotency_key\", pm.variables.replaceIn(\"{{$guid}}\"));",
+              "pm.collectionVariables.set(\"poll_order\", \"0\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([201,202]));",
+              "pm.collectionVariables.set(\"order_id\", pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotency_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"product_id\": \"{{product_1}}\",\n      \"cantidad\": 2\n    },\n    {\n      \"product_id\": \"{{product_2}}\",\n      \"cantidad\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "10 Verificar el detalle y los importes",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "const order = pm.response.json();",
+              "if (order.estado === \"PENDIENTE\") {",
+              "  const attempt = Number(pm.collectionVariables.get(\"poll_order\")) + 1;",
+              "  pm.collectionVariables.set(\"poll_order\", String(attempt));",
+              "  if (attempt < 15) { setTimeout(() => pm.execution.setNextRequest(pm.info.requestName), 1000); }",
+              "  else { pm.test(\"La orden se confirmó a tiempo\", () => pm.expect(order.estado).to.eql(\"CONFIRMADA\")); pm.execution.setNextRequest(null); }",
+              "} else {",
+              "  const amounts = JSON.parse(pm.collectionVariables.get(\"products_before\"));",
+              "  const cents = value => { const [integer, decimals = \"\"] = String(value).split(\".\"); return Number(integer) * 100 + Number(decimals.padEnd(2, \"0\")); };",
+              "  pm.test(\"Confirmación, propiedad, dos detalles y total exacto\", () => {",
+              "    pm.expect(order.estado).to.eql(\"CONFIRMADA\");",
+              "    pm.expect(order.user_id).to.eql(pm.collectionVariables.get(\"customer_id\"));",
+              "    pm.expect(order.items).to.have.length(2);",
+              "    let total = 0;",
+              "    amounts.forEach((product, index) => {",
+              "      const line = order.items.find(item => item.product_id === product.id);",
+              "      const quantity = index === 0 ? 2 : 1;",
+              "      pm.expect(line.cantidad).to.eql(quantity);",
+              "      pm.expect(line.product_name).to.eql(product.nombre);",
+              "      pm.expect(cents(line.precio_unitario)).to.eql(cents(product.precio_venta));",
+              "      pm.expect(cents(line.subtotal)).to.eql(quantity * cents(product.precio_venta));",
+              "      total += cents(line.subtotal);",
+              "    });",
+              "    pm.expect(cents(order.total)).to.eql(total);",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/orders/{{order_id}}"
+      }
+    },
+    {
+      "name": "11 Repetir la compra con la misma clave",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+              "pm.test(\"El UUID se conserva\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"order_id\")));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotency_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"product_id\": \"{{product_1}}\",\n      \"cantidad\": 2\n    },\n    {\n      \"product_id\": \"{{product_2}}\",\n      \"cantidad\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "12 Comprobar el stock del producto 1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "const previous = JSON.parse(pm.collectionVariables.get(\"products_before\"))[0];",
+              "pm.test(\"El stock se descuenta una sola vez\", () => pm.expect(pm.response.json().stock).to.eql(previous.stock - 2));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/products/{{product_1}}"
+      }
+    },
+    {
+      "name": "13 Comprobar el stock del producto 2",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "const previous = JSON.parse(pm.collectionVariables.get(\"products_before\"))[1];",
+              "pm.test(\"El stock se descuenta una sola vez\", () => pm.expect(pm.response.json().stock).to.eql(previous.stock - 1));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/products/{{product_2}}"
+      }
+    },
+    {
+      "name": "14 Consultar pedidos propios",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "pm.test(\"La orden está en el historial propio\", () => pm.expect(pm.response.json().map(order => order.id)).to.include(pm.collectionVariables.get(\"order_id\")));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/orders/me"
+      }
+    },
+    {
+      "name": "15 Crear una orden de otro usuario",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"foreign_order_key\", pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([201,202]));",
+              "pm.collectionVariables.set(\"foreign_order_id\", pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{foreign_order_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"product_id\": \"{{product_1}}\",\n      \"cantidad\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "16 Impedir lectura de una orden ajena",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/orders/{{foreign_order_id}}"
+      }
+    },
+    {
+      "name": "17 Impedir modificación del catálogo",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/products/{{product_1}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"stock\": 999\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "18 Impedir autoasignación de roles",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-{{$guid}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/user-roles",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{customer_id}}\",\n  \"roleId\": \"{{client_role}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
