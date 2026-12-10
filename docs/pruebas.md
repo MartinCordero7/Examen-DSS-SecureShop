@@ -156,3 +156,15 @@ try {
 ```
 
 El ensayo SQL directo ejecuta DML como `orders_app` y distingue las restricciones PK, FK, NOT NULL, CHECK y UNIQUE por el error concreto de PostgreSQL. También fuerza una violación después de insertar la cabecera y un ítem, comprueba que se revirtieron la cabecera, el ítem y la auditoría, y prueba que una cabecera sin ítems se rechaza al validar la restricción diferida. Las pruebas HTTP verifican el estado final ante falta de autorización, una cantidad inválida y un lote con producto inexistente. La prueba de reinicio observa cero filas de cabecera y detalle mientras el inventario está caído, y una fila de cada tipo tras recuperar el mismo UUID. [SQL directo](../tests/integration/sql/order-integrity.sql) · [Pruebas de integración](../tests/integration/test_compose_runtime.py)
+
+## Verificacion independiente de seguridad
+
+Responsable: Anabel Davila (JuDav-093).
+
+Resultado: 25 pruebas aprobadas, 1 omitida y 0 fallidas
+en 18.82 segundos.
+
+Se corrigio la configuracion de OpenSSL en Windows
+y el orden de ejecucion de las pruebas de saturacion.
+
+[Evidencia de seguridad](evidencias/entrega-definitiva/anabel-seguridad.md)

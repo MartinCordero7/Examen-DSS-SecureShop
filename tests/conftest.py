@@ -140,3 +140,13 @@ def people(api):
 def full_stack():
     if os.environ.get("SECURESHOP_TEST_STACK") != "1":
         pytest.skip("Requiere los tres servicios y el Gateway")
+
+
+def pytest_collection_modifyitems(items):
+    """Execute login saturation tests after authentication tests."""
+    saturation_tests = {
+        "test_gateway_rejects_oversized_order_and_throttles_login",
+        "test_login_quota_returns_http_429",
+    }
+
+    items.sort(key=lambda item: item.name in saturation_tests)
